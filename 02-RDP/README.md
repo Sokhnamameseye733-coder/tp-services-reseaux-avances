@@ -7,7 +7,7 @@ Licence 3 GLSI-C, année universitaire 2026-2027
 Module : Services Réseaux Avancés, Dr. Kéba GUEYE  
 Réalisé par : Sokhna Mame Seye Mbacké MBOUP
 
-Version Word du rapport : [Rapport_TP_RDP_Sokhna_MBOUP.docx](Rapport_TP_RDP_Sokhna_MBOUP.docx)
+Version PDF du rapport : [Rapport_TP_RDP_Sokhna_MBOUP.pdf](Rapport_TP_RDP_Sokhna_MBOUP.pdf)
 
 ## Table des matières
 

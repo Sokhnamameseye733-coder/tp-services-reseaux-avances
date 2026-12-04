@@ -5,7 +5,7 @@ Licence 3 GLSI-C, année universitaire 2026-2027
 Module : Services Réseaux Avancés, Dr. Kéba GUEYE  
 Réalisé par : Sokhna Mame Seye Mbacké MBOUP
 
-Ce dépôt regroupe mes rapports de travaux pratiques du module Services Réseaux Avancés. Chaque dossier contient le rapport au format Markdown, lisible directement sur GitHub, ses captures d'écran, et la version Word du rapport.
+Ce dépôt regroupe mes rapports de travaux pratiques du module Services Réseaux Avancés. Chaque dossier contient le rapport au format Markdown, lisible directement sur GitHub, ses captures d'écran, et la version PDF du rapport.
 
 1. [TP 1 : Mise en place du protocole SSH](01-SSH/README.md)
 2. [TP 2 : Configuration et utilisation de RDP](02-RDP/README.md)
