@@ -27,7 +27,14 @@ Version PDF du rapport : [Rapport_TP_DNS_BIND9_Sokhna_MBOUP.pdf](Rapport_TP_DNS_
   - [4. Zone inverse : db.inv](#4-zone-inverse-dbinv)
 - [V. Vérification et démarrage](#v-vérification-et-démarrage)
 - [VI. Tests de résolution](#vi-tests-de-résolution)
-- [VII. Remarques sur le TP fait en classe](#vii-remarques-sur-le-tp-fait-en-classe)
+- [VII. Compléments demandés par le cours](#vii-compléments-demandés-par-le-cours)
+
+  - [1. Hiérarchie de l'espace de noms](#1-hiérarchie-de-lespace-de-noms)
+  - [2. Journal du service](#2-journal-du-service)
+  - [3. Erreur volontaire : le point final](#3-erreur-volontaire-le-point-final)
+  - [4. Lecture de la sortie complète de dig](#4-lecture-de-la-sortie-complète-de-dig)
+  - [5. Configuration d'un client](#5-configuration-dun-client)
+- [VIII. Remarques sur le TP fait en classe](#viii-remarques-sur-le-tp-fait-en-classe)
 - [Conclusion](#conclusion)
 
 ## Résumé
@@ -40,7 +47,7 @@ Le DNS (Domain Name System) traduit les noms de machines en adresses IP, et inve
 
 BIND9 (Berkeley Internet Name Domain) est le serveur DNS le plus utilisé sous Linux. Son service s'appelle named. Sa configuration se trouve dans /etc/bind : named.conf.options pour les options globales, named.conf.local pour la déclaration des zones, et un fichier par zone pour les enregistrements.
 
-L'objectif du TP est de configurer un serveur DNS pour un domaine local, avec une zone directe (nom vers adresse) et une zone inverse (adresse vers nom), puis de vérifier son fonctionnement. Ce TP a été réalisé en classe sous la direction du professeur ; il est repris ici entièrement et adapté au réseau interne de mon laboratoire.
+L'objectif du TP est de configurer un serveur DNS pour un domaine local, avec une zone directe (nom vers adresse) et une zone inverse (adresse vers nom), puis de vérifier son fonctionnement. Ce TP a été réalisé en classe sous la direction du professeur ; il est repris ici entièrement et adapté au réseau interne de mon laboratoire. Le cours prend comme exemple le domaine polytech.local ; le professeur a demandé d'utiliser glsi.local à la place.
 
 ## I. Architecture du TP
 
@@ -205,7 +212,142 @@ Tous les résultats sont conformes à la configuration :
 - Noms extérieurs : google.com est résolu grâce aux forwarders ; son TTL de 185 secondes, plus court que celui de nos enregistrements, montre que la réponse vient d'un serveur extérieur ;
 - nslookup : client1.glsi.local renvoie bien 192.168.10.50.
 
-## VII. Remarques sur le TP fait en classe
+## VII. Compléments demandés par le cours
+
+Le chapitre DNS du cours demande plusieurs observations en plus de la configuration : parcourir la hiérarchie DNS réelle, lire le journal du service, provoquer une erreur, analyser la sortie complète de dig et configurer un client. Elles ont été regroupées dans un script, verif_cours.sh, qui fait une pause après chaque partie.
+
+```bash
+sudo bash verif_cours.sh 2>&1 | tee verif_cours.log
+```
+
+### 1. Hiérarchie de l'espace de noms
+
+La racine de l'arborescence est servie par treize serveurs, nommés de a à m. Leur liste a été obtenue en interrogeant notre serveur, qui la transmet à ses forwarders.
+
+```bash
+dig @192.168.10.1 . NS +noall +answer
+```
+
+<p align="center"><img src="images/figure-10.png" alt="Figure 10" width="700"></p>
+
+<p align="center"><em>Figure 10 : Les treize serveurs racine</em></p>
+
+En descendant d'un niveau, six serveurs font autorité pour le domaine national .sn, hébergés au Sénégal (ns.ucad.sn, ns1.sonatel.sn, ns-pch.nic.sn) et à l'étranger (AFNIC, IRD, RIPE NCC). Leur TTL est de 3600 secondes. Le domaine esp.sn appartient à l'ESP, mais sa zone est servie par les deux serveurs de l'UCAD, dns.ucad.sn et ns.ucad.sn, avec un TTL de 21600 secondes.
+
+```bash
+dig @192.168.10.1 NS sn +noall +answer
+dig @192.168.10.1 NS esp.sn +noall +answer
+nslookup www.esp.sn ns.ucad.sn
+```
+
+<p align="center"><img src="images/figure-11.png" alt="Figure 11" width="700"></p>
+
+<p align="center"><em>Figure 11 : Serveurs faisant autorité pour .sn et pour esp.sn</em></p>
+
+L'exercice du cours consiste à obtenir une réponse faisant autorité pour www.esp.sn en interrogeant directement un serveur de la zone. Le serveur ns.ucad.sn a répondu SERVFAIL. La même requête envoyée au second serveur de la zone, dns.ucad.sn, a renvoyé l'adresse 179.237.115.52. C'est précisément l'intérêt de déclarer plusieurs serveurs de noms pour une zone : si l'un ne répond pas correctement, l'autre prend le relais.
+
+```bash
+nslookup www.esp.sn dns.ucad.sn
+```
+
+<p align="center"><img src="images/figure-12.png" alt="Figure 12" width="700"></p>
+
+<p align="center"><em>Figure 12 : Réponse faisant autorité de dns.ucad.sn pour www.esp.sn</em></p>
+
+### 2. Journal du service
+
+Après un redémarrage, le journal de named confirme le chargement de chaque zone avec son numéro de série (2026121101 pour glsi.local et pour 10.168.192.in-addr.arpa), puis affiche « all zones loaded » et « running ». Les clés de la zone racine utilisées par DNSSEC sont aussi marquées comme validées.
+
+```bash
+sudo systemctl restart named
+sudo journalctl -u named -n 20 --no-pager
+```
+
+<p align="center"><img src="images/figure-13.png" alt="Figure 13" width="700"></p>
+
+<p align="center"><em>Figure 13 : Journal de named après le redémarrage</em></p>
+
+### 3. Erreur volontaire : le point final
+
+Pour vérifier le piège signalé dans le cours, le point final a été retiré de l'enregistrement NS, sur une copie du fichier de zone afin de ne pas toucher à la zone en service. Sans ce point, BIND considère le nom comme relatif et lui ajoute l'origine : ns1.glsi.local devient ns1.glsi.local.glsi.local. Ce nom n'ayant aucun enregistrement A, named-checkzone refuse de charger la zone.
+
+```bash
+cp /etc/bind/zones/db.glsi /tmp/db.glsi.erreur
+named-checkzone glsi.local /tmp/db.glsi.erreur
+```
+
+<p align="center"><img src="images/figure-14.png" alt="Figure 14" width="700"></p>
+
+<p align="center"><em>Figure 14 : Message d'erreur de named-checkzone sans le point final</em></p>
+
+### 4. Lecture de la sortie complète de dig
+
+Les tests de la partie VI n'affichaient que la section réponse. La sortie complète permet de repérer les trois éléments demandés par le cours. Pour www.glsi.local, le statut est NOERROR et les drapeaux contiennent aa (authoritative answer) : la réponse vient du serveur qui fait autorité sur la zone. L'avertissement sur .local rappelle que ce suffixe est normalement réservé au DNS multicast (mDNS) ; il est utilisé ici pour un réseau de travaux pratiques.
+
+```bash
+dig @192.168.10.1 www.glsi.local
+```
+
+<p align="center"><img src="images/figure-15.png" alt="Figure 15" width="700"></p>
+
+<p align="center"><em>Figure 15 : Réponse faisant autorité pour www.glsi.local (drapeau aa)</em></p>
+
+Pour un nom extérieur comme yahoo.com, le drapeau aa est absent : notre serveur ne fait pas autorité sur ce domaine, il a obtenu la réponse par ses forwarders. La première requête a pris 230 ms.
+
+```bash
+dig @192.168.10.1 yahoo.com
+```
+
+<p align="center"><img src="images/figure-16.png" alt="Figure 16" width="700"></p>
+
+<p align="center"><em>Figure 16 : Première requête vers yahoo.com, sans drapeau aa</em></p>
+
+La même requête répétée a pris 38 ms : la réponse vient cette fois du cache de notre serveur. Le TTL est passé de 894 à 866 secondes, ce qui montre le décompte du temps restant avant que l'entrée ne soit retirée du cache.
+
+<p align="center"><img src="images/figure-17.png" alt="Figure 17" width="700"></p>
+
+<p align="center"><em>Figure 17 : Deuxième requête vers yahoo.com : effet du cache</em></p>
+
+### 5. Configuration d'un client
+
+Le client Ubuntu-client, sur le réseau interne, a reçu par le serveur DHCP Kea son adresse réservée 192.168.10.50. Sous Ubuntu, le fichier /etc/resolv.conf est géré par systemd-resolved : le serveur DNS et le domaine de recherche ont donc été déclarés avec resolvectl, ce qui correspond aux lignes nameserver et search du cours.
+
+```bash
+ip -br a
+sudo resolvectl dns enp0s3 192.168.10.1
+sudo resolvectl domain enp0s3 glsi.local
+resolvectl status enp0s3 | head -n 8
+```
+
+<p align="center"><img src="images/figure-18.png" alt="Figure 18" width="700"></p>
+
+<p align="center"><em>Figure 18 : Adresse du client attribuée par Kea</em></p>
+
+<p align="center"><img src="images/figure-19.png" alt="Figure 19" width="700"></p>
+
+<p align="center"><em>Figure 19 : Déclaration du serveur DNS et du domaine glsi.local sur le client</em></p>
+
+Le client résout alors www.glsi.local en 192.168.10.35 sans préciser de serveur. La requête passe par le résolveur local 127.0.0.53 de systemd-resolved, qui la transmet à 192.168.10.1 ; c'est pourquoi le drapeau aa n'apparaît pas ici, la réponse étant relayée.
+
+```bash
+dig www.glsi.local
+```
+
+<p align="center"><img src="images/figure-20.png" alt="Figure 20" width="700"></p>
+
+<p align="center"><em>Figure 20 : Résolution de www.glsi.local depuis le client</em></p>
+
+Grâce au domaine de recherche, le nom court web est complété en web.glsi.local, puis l'alias est suivi jusqu'à www.glsi.local (192.168.10.35). Le ping échoue avec « Destination Host Unreachable » car aucune machine ne porte réellement l'adresse 192.168.10.35 dans le laboratoire ; la résolution de nom, elle, a bien fonctionné. On note aussi que le client est affiché sous le nom client1.glsi.local, grâce à la zone inverse.
+
+```bash
+ping -c 2 web
+```
+
+<p align="center"><img src="images/figure-21.png" alt="Figure 21" width="700"></p>
+
+<p align="center"><em>Figure 21 : Résolution du nom court web depuis le client</em></p>
+
+## VIII. Remarques sur le TP fait en classe
 
 L'historique des commandes du TP fait en classe a servi de base. En le reprenant, quelques points ont été corrigés :
 
@@ -213,7 +355,7 @@ L'historique des commandes du TP fait en classe a servi de base. En le reprenant
 - Serial : le fichier de zone avait été modifié sans augmenter le serial ; sur un seul serveur cela passe, mais des serveurs secondaires ne verraient pas la modification ;
 - Zone inverse : deux enregistrements PTR pointaient vers la même adresse ; chaque adresse n'a plus qu'un seul nom ;
 - Tests : un dig interrogeait l'adresse du serveur web au lieu de celle du serveur DNS, et une commande nslookup dig contenait une faute de frappe ; ici, toutes les requêtes visent 192.168.10.1 ;
-- /etc/resolv.conf : sous Ubuntu, ce fichier est géré par systemd-resolved et réécrit automatiquement ; c'est pourquoi les tests précisent le serveur à interroger plutôt que de modifier ce fichier.
+- /etc/resolv.conf : sous Ubuntu, ce fichier est géré par systemd-resolved et réécrit automatiquement ; le client a donc été configuré avec resolvectl (partie VII.5) plutôt qu'en modifiant ce fichier à la main.
 
 ## Conclusion
 
