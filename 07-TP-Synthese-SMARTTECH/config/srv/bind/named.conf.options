@@ -1,0 +1,18 @@
+options {
+        directory "/var/cache/bind";
+
+        // Le DNS ne repond que sur la boucle locale et le reseau hote uniquement
+        listen-on { 127.0.0.1; 192.168.56.10; };
+        listen-on-v6 { none; };
+        allow-query { localhost; 192.168.56.0/24; };
+
+        // Resolveur recursif reserve au reseau local (pas de resolveur ouvert)
+        recursion yes;
+        allow-recursion { localhost; 192.168.56.0/24; };
+        forwarders { 8.8.8.8; 1.1.1.1; };
+
+        // Aucun transfert de zone (pas de serveur secondaire)
+        allow-transfer { none; };
+
+        dnssec-validation auto;
+};

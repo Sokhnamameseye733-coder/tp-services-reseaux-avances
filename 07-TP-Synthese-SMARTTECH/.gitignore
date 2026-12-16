@@ -1,0 +1,6 @@
+# Aucun secret ni capture brute dans le depot
+secrets
+*.secrets
+.smbcredentials*
+*.pcap
+__pycache__/

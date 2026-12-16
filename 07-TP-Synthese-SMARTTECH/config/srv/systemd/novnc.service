@@ -1,0 +1,13 @@
+[Unit]
+Description=noVNC (acces web au bureau VNC :2)
+After=network-online.target tigervncserver@:2.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=sokhna
+ExecStart=/opt/noVNC/utils/novnc_proxy --vnc localhost:5902 --listen 6080
+Restart=on-failure
+
+[Install]
+WantedBy=multi-user.target

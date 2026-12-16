@@ -1,0 +1,85 @@
+Tests SMARTTECH - 14/12/2026 20:31 - cli-linux
+
+== 1. DHCP (Kea) ==
+  [OK]    adresse reservee 192.168.56.50 recue sur enp0s3
+  [OK]    serveur DNS 192.168.56.10 recu par DHCP
+  [OK]    domaine de recherche glsi.lan recu par DHCP
+
+== 2. Resolutions DNS ==
+  [OK]    srv.glsi.lan -> 192.168.56.10
+  [OK]    pc-win.glsi.lan -> 192.168.56.1
+  [OK]    cli-linux.glsi.lan -> 192.168.56.50
+  [OK]    fichiers.glsi.lan est un alias de srv
+  [OK]    bureau.glsi.lan est un alias de srv
+  [OK]    inverse 192.168.56.10 -> srv
+  [OK]    inverse 192.168.56.1 -> pc-win
+  [OK]    inverse 192.168.56.50 -> cli-linux
+  [OK]    nom court 'bureau' resolu par le systeme
+
+== 3. SSH par cle uniquement ==
+  [OK]    connexion par cle a sokhna@srv.glsi.lan
+  [OK]    connexion par mot de passe refusee
+
+== 4. Ports ==
+  [OK]    srv : port 22 ouvert
+  [OK]    srv : port 53 ouvert
+  [OK]    srv : port 445 ouvert
+  [OK]    srv : port 3389 ouvert
+  [OK]    srv : port 6080 ouvert
+  [OK]    srv : port 139 (NetBIOS) ferme
+  [OK]    pc-win : port 445 ouvert
+
+== 5. Configuration de securite (lue sur srv) ==
+  [OK]    Samba : SMB3 minimum
+  [OK]    Samba : signature obligatoire
+  [OK]    Samba : aucun invite
+  [OK]    Samba : reseau hote uniquement
+  [OK]    Kea : ecoute uniquement enp0s8 (pas la carte en pont)
+
+== 6. Matrice des droits (generee depuis spec/matrice-droits.yaml de srv) ==
+  [OK]    bouki -> projets : lecture autorisee
+  [OK]    bouki -> projets : ecriture autorisee
+  [OK]    bouki -> direction : acces refuse
+  [OK]    bouki -> bouki : lecture autorisee
+  [OK]    bouki -> bouki : ecriture autorisee
+  [OK]    bouki -> toto : acces refuse
+  [OK]    toto -> projets : lecture autorisee
+  [OK]    toto -> projets : ecriture autorisee
+  [OK]    toto -> direction : lecture autorisee
+  [OK]    toto -> direction : ecriture refusee
+  [OK]    toto -> toto : lecture autorisee
+  [OK]    toto -> toto : ecriture autorisee
+  [OK]    toto -> dg : acces refuse
+  [OK]    dg -> projets : lecture autorisee
+  [OK]    dg -> projets : ecriture autorisee
+  [OK]    dg -> direction : lecture autorisee
+  [OK]    dg -> direction : ecriture autorisee
+  [OK]    dg -> dg : lecture autorisee
+  [OK]    dg -> dg : ecriture autorisee
+  [OK]    dg -> awa : acces refuse
+  [OK]    awa -> projets : lecture autorisee
+  [OK]    awa -> projets : ecriture autorisee
+  [OK]    awa -> direction : acces refuse
+  [OK]    awa -> awa : lecture autorisee
+  [OK]    awa -> awa : ecriture autorisee
+  [OK]    awa -> bouki : acces refuse
+
+== 7. Acces invite refuse ==
+  [OK]    liste des partages sans compte refusee
+  [OK]    projets sans compte (anonyme) refuse
+  [OK]    compte guest refuse
+
+== 8. Chiffrement et protocole ==
+  (capture projets : paquets=47 repere=30 ; capture direction : paquets=44 repere=0)
+  [OK]    projets : contenu lisible dans la capture (temoin, signature seule)
+  [OK]    direction : contenu chiffre, illisible dans la capture
+  [OK]    client limite a SMB2 : connexion refusee (SMB3 minimum)
+
+== 9. Partage Windows Direction monte sur cli-linux ==
+  [OK]    /mnt/direction-win est monte
+  [OK]    montage par le nom pc-win.glsi.lan en SMB 3.1.1 chiffre
+  [OK]    ecriture dans le partage Windows
+  [OK]    fstab utilise un fichier d'identifiants, sans mot de passe
+  [OK]    identifiants illisibles pour un utilisateur normal
+
+RESULTAT : 63 reussi(s), 0 echec(s) sur 63 tests

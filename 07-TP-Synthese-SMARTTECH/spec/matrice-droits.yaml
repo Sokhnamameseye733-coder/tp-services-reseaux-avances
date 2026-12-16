@@ -1,0 +1,44 @@
+# Matrice des droits de SMARTTECH : source unique pour les comptes et les partages Samba.
+# Droits possibles : ecriture, lecture. Toute combinaison absente vaut "aucun acces".
+# Apres modification : sudo ./scripts/srv/provision.py, puis ./tests/run_tests.sh sur cli-linux.
+
+domaine: glsi.lan
+serveur: srv.glsi.lan
+
+groupes:
+  - nom: glsi
+    description: Personnel de SMARTTECH
+  - nom: direction
+    description: Direction generale
+
+utilisateurs:
+  - nom: bouki
+    groupes: [glsi]
+  - nom: toto
+    groupes: [glsi]
+  - nom: dg
+    groupes: [glsi, direction]
+
+partages:
+  - nom: projets
+    chemin: /srv/samba/projets
+    description: Projets de l'entreprise
+    acces:
+      - groupe: glsi
+        droit: ecriture
+
+  - nom: direction
+    chemin: /srv/samba/direction
+    description: Documents de la direction
+    chiffrement: obligatoire
+    acces:
+      - groupe: direction
+        droit: ecriture
+      - utilisateur: toto
+        droit: lecture
+
+  - nom: homes
+    description: Dossier personnel, accessible a son seul proprietaire
+    acces:
+      - proprietaire: true
+        droit: ecriture
